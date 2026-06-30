@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pyramid Addition Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; background: #f8fafc; text-align: center; margin: 20px;}
+    h1 { color: #2980b9; margin-top: 30px;}
+    .pyramid { margin: 32px auto 0 auto; display: flex; flex-direction: column; align-items: center;}
+    .row { display: flex; gap: 10px; margin: 8px 0;}
+    .cell { background: #fff; border: 2px solid #b1c7db; border-radius: 8px; width: 60px; height: 54px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 1.1em; position: relative;}
+    .cell input { width: 36px; font-size: 1.1em; text-align: center; border: 1px solid #c2d6e8; border-radius: 4px; margin-top: 2px;}
+    .cell.correct input { border-color: #27ae60; background: #eafaf1; }
+    .cell.incorrect input { border-color: #e74c3c; background: #faeaea; }
+    .cell.preset { background: #fcf5df; border-color: #d4b646; font-weight: bold;}
+    .hint { margin-top: 5px; font-size: 0.82em; color: #31708f; min-height: 18px; font-style: italic; display: none;}
+    .cell input:focus + .hint { display: block; }
+    button { margin: 24px 10px 0 10px; padding: 7px 22px; font-size: 1.07em; background: #2980b9; color: #fff; border: none; border-radius: 6px; cursor: pointer;}
+    button:hover { background: #21618c;}
+    #feedback { margin: 20px 0 0 0; font-size: 1.21em; font-weight: bold;}
+    @media (max-width: 600px) {
+      .cell { width: 36px; height: 36px; font-size: .96em;}
+      .cell input { width: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Pyramid Addition Game</h1>
+<p>Solve from the bottom up: each block is the <b>sum</b> of the two below. Focus input for hint.</p>
+
+<div id="pyramid" class="pyramid"></div>
+<button id="checkBtn">Check</button>
+<button id="newBtn">New Game</button>
+<div id="feedback"></div>
+
+<script>
+const LEVELS = 4; // number of pyramid rows (bottom to top)
+let pyramidData = []; // stores answer values [bottom-up]
+
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function buildPyramid() {
+  pyramidData = [];
+  const base = [];
+  for(let i = 0; i < LEVELS; i++) base.push(randomInt(-9, 9));
+  pyramidData.push(base);
+  for(let row = 1; row < LEVELS; row++) {
+    const prev = pyramidData[row - 1];
+    const curr = [];
+    for(let col = 0; col < prev.length - 1; col++) {
+      curr.push(prev[col] + prev[col + 1]);
+    }
+    pyramidData.push(curr);
+  }
+}
+
+function renderPyramid() {
+  const pyramidDiv = document.getElementById('pyramid');
+  pyramidDiv.innerHTML = '';
+  for(let row = LEVELS - 1; row >= 0; row--) {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'row';
+    for(let col = 0; col < pyramidData[row].length; col++) {
+      let cellDiv = document.createElement('div');
+      cellDiv.className = 'cell';
+      if(row === 0) cellDiv.classList.add('preset');
+      if(row === 0) {
+        cellDiv.textContent = pyramidData[0][col];
+      } else {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.setAttribute('data-row', row);
+        input.setAttribute('data-col', col);
+        input.inputMode = 'numeric';
+        cellDiv.appendChild(input);
+
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        const operand1 = pyramidData[row - 1][col];
+        const operand2 = pyramidData[row - 1][col + 1];
+        hint.textContent = `Hint: ${operand1 < 0 ? '(' + operand1 + ')' : operand1} + ${operand2 < 0 ? '(' + operand2 + ')' : operand2}`;
+        cellDiv.appendChild(hint);
+      }
+      rowDiv.appendChild(cellDiv);
+    }
+    pyramidDiv.appendChild(rowDiv);
+  }
+}
+
+function checkAnswers() {
+  let allCorrect = true;
+  const inputs = document.querySelectorAll('.cell input');
+  inputs.forEach(input => {
+    const row = parseInt(input.getAttribute('data-row'), 10);
+    const col = parseInt(input.getAttribute('data-col'), 10);
+    const val = input.value.trim();
+    const cellDiv = input.parentElement;
+    cellDiv.classList.remove('correct', 'incorrect');
+    if(val === '') {
+      allCorrect = false;
+      return;
+    }
+    const num = parseInt(val, 10);
+    if(isNaN(num)) {
+      allCorrect = false;
+      cellDiv.classList.add('incorrect');
+      return;
+    }
+    const answer = pyramidData[row][col];
+    if(num === answer) {
+      cellDiv.classList.add('correct');
+    } else {
+      cellDiv.classList.add('incorrect');
+      allCorrect = false;
+    }
+  });
+
+  const feedbackDiv = document.getElementById('feedback');
+  if(allCorrect) {
+    feedbackDiv.textContent = "✅ Well done! All answers are correct.";
+  } else {
+    feedbackDiv.textContent = "❌ Some answers are incorrect. Try again!";
+  }
+}
+
+document.getElementById('checkBtn').onclick = checkAnswers;
+document.getElementById('newBtn').onclick = () => {
+  buildPyramid();
+  renderPyramid();
+  document.getElementById('feedback').textContent = '';
+};
+
+window.onload = () => {
+  buildPyramid();
+  renderPyramid();
+};
+</script>
+</body>
+</html>
